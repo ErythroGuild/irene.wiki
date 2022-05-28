@@ -17,3 +17,15 @@ This consists of setting up OpenCVSharp's debugger watch window. A custom visual
 ## Ubuntu 22.04
 
 ***Note:** I installed .NET on my VPS via Microsoft's "`install.sh`" script instead of via package manager, because I set everything up in May before Ubuntu 22.04 was officially supported. This *shouldn't* affect anything, but I'm noting it here just in case.*
+
+The only OpenCVSharp runtime for Ubuntu that's already provided on Nuget is for Ubuntu 18.04, and it does not work for Ubuntu 22.04 (which is what my VPS runs). (It seems like it does not work for Ubuntu 20.04 either.) Instead, OpenCVSharp (and also OpenCV) need to be compiled on the target platform in order to get a valid `libOpenCvSharpExtern.so` file. The following steps have been synthesized from [the OpenCV docs](https://docs.opencv.org/4.5.5/d7/d9f/tutorial_linux_install.html#tutorial_linux_install_quick_build_contrib) and [the OpenCVSharp readme](https://github.com/shimat/opencvsharp#ubuntu-1804-1). (For reference, the OpenCV docs mentioned above are found in OpenCV tutorials -> Introduction to OpenCV -> Installation in Linux.)
+
+* Follow the instructions in [the OpenCV docs](https://docs.opencv.org/4.5.5/d7/d9f/tutorial_linux_install.html#tutorial_linux_install_quick_build_contrib), under Quick Start -> Build with opencv_contrib. Apart from the explicitly listed dependencies (wget, g++, unzip, and cmake), I did not have to install any other dependencies.
+
+* Next, follow the instructions in [the OpenCVSharp readme](https://github.com/shimat/opencvsharp#ubuntu-1804-1), checking out OpenCVSharp with the tag closest to the Nuget OpenCVSharp package that was used.
+
+* The version of OpenCVSharp used ([@4.5.3.20211228](https://github.com/shimat/opencvsharp/tree/4.5.3.20211228)) has a compilation error when compiled against the latest version of OpenCV. There is an open pull request for this issue [here](https://github.com/shimat/opencvsharp/pull/1419). Until it is fixed, before compiling OpenCVSharp, first apply the changes in that pull request to the source files: on L191 of `src/OpenCvSharpExtern/aruco.h`, change `cv::aruco::drawAxis(*image, *cameraMatrix, *distCoeffs, *rvec, *tvec, length)` to `cv::drawFrameAxes(*image, *cameraMatrix, *distCoeffs, *rvec, *tvec, length, 3)`.
+
+* The VPS I compiled OpenCVSharpExtern on only had 1GB of RAM, and would crash a few minutes into compilation. Adding ~8GB of swap (+ the existing 512MB) was enough to allow the compilation to finish. This compilation process took over an hour.
+
+* Instead of setting an environment variable with `export LD_LIBRARY_PATH=`, persisting the settings across reset should be done by adding a `.conf` file (e.g. `opencv.conf`) to the directory `/etc/ld.so.conf.d`, and then running `sudo ldconfig`. The `.conf` file only needs to contain the directly to the build output of `libOpenCvSharpExtern.so`, which in my case was `/home/ernest/opencv/opencvsharp/src/build/OpenCvSharpExtern`.
