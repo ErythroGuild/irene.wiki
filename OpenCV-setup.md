@@ -14,7 +14,7 @@ This consists of setting up OpenCVSharp's debugger watch window. A custom visual
 
 * Copy the `.dll` file to `%USERPROFILE%/Documents/Visual Studio 2022/Visualizers`, and then make another copy and put it in `%USERPROFILE%/Documents/Visual Studio 2022/Visualizers/netstandard2.0`. Restart Visual Studio and the visualizer should now work when you go to debug.
 
-## Ubuntu 22.04
+## Ubuntu 22.04, OpenCV 4.5.3
 
 ***Note:** I installed .NET on my VPS via Microsoft's "`install.sh`" script instead of via package manager, because I set everything up in May before Ubuntu 22.04 was officially supported. This *shouldn't* affect anything, but I'm noting it here just in case.*
 
@@ -29,3 +29,18 @@ The only OpenCVSharp runtime for Ubuntu that's already provided on Nuget is for 
 * The VPS I compiled OpenCVSharpExtern on only had 1GB of RAM, and would crash a few minutes into compilation. Adding ~8GB of swap (+ the existing 512MB) was enough to allow the compilation to finish. This compilation process took over an hour.
 
 * Instead of setting an environment variable with `export LD_LIBRARY_PATH=`, persisting the settings across reset should be done by adding a `.conf` file (e.g. `opencv.conf`) to the directory `/etc/ld.so.conf.d`, and then running `sudo ldconfig`. The `.conf` file only needs to contain the directly to the build output of `libOpenCvSharpExtern.so`, which in my case was `/home/ernest/opencv/opencvsharp/src/build/OpenCvSharpExtern`.
+
+## Ubuntu 22.04, OpenCV 4.6.0
+
+***Note:** For this build, the final result was not tested(!) so there may still be issues. The result was put on a VPS with .NET 7 installed via snap, undoing the old, manual installation (that was sorta sketchy in the first place).*
+
+In contrast with the previous attempt, this time I spun up a new Linode VM just for the build (sidestepping the need for adjusting swap size)--4 GB RAM, 2 CPU cores, and 80 GB storage (last part doesn't really matter). The build output was then copied to my machine via SCP, and then copied to the target VPS. (The build VM was then deleted.)
+
+* I basically followed the dockerfile provided in the OpenCvSharp repo: https://github.com/shimat/opencvsharp/blob/master/docker/ubuntu20-dotnet6sdk-opencv4.6.0/Dockerfile
+
+* One thing to be aware of is that copy-pasting the commands directly will end up putting things in the home directory (`~/`), and the dockerfile expects things to be in the root directory--this means some lines will have to be adjusted: `cmake -D OPENCV_EXTRA_MODULES_PATH=/opencv_contrib/modules` needed to be changed to `cmake -D OPENCV_EXTRA_MODULES_PATH=~/opencv_contrib/modules`, and (I think?) similar adjustments needed to be made to the OpenCvSharp make command.
+
+* Some development libraries were missing from Ubuntu 22.04, but due to the way I built OpenCV last time, they couldn't have been working then either--I probably just haven't run into where this breaks yet.
+    * `libtheora-dev` wasn't working for me on the VirtualBox Ubuntu 22.04 VM I set up, but it worked fine on the Linode VPS.
+    * `libavresample` has been superseded by `libswresample`, but it doesn't seem OpenCV is set up to use it, so even if it exists it won't be used during compilation (and some functionality seems to be disabled?)
+    * `libdc1394-22-dev` has been replaced by `libdc1394-dev`--this seemed to work just fine, but again, I have no idea if something subtle actually broke.
